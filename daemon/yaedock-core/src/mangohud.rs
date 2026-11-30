@@ -196,6 +196,42 @@ pub fn disable() -> anyhow::Result<PathBuf> {
     Ok(path)
 }
 
+/// Starts the MangoHud config afresh: the old one is kept as a backup, and
+/// the new one holds only the YaeDock block, if game frame rates were on.
+/// MangoHud uses its defaults for everything else. Returns the config's path
+/// and the backup's, if there was a config.
+pub fn reset() -> anyhow::Result<(PathBuf, Option<PathBuf>)> {
+    let path = config_path()?;
+    let visible = overlay_visible();
+    let backup = back_up(&path)?;
+    if let Some(visible) = visible {
+        write_block(visible)?;
+    }
+    Ok((path, backup))
+}
+
+/// Moves `path` to the first free `<name>.bak`, `<name>.bak.2`, … beside it.
+fn back_up(path: &std::path::Path) -> anyhow::Result<Option<PathBuf>> {
+    if !path.exists() {
+        return Ok(None);
+    }
+    let name = path.file_name().context("config path has no name")?;
+    let backup = (1..)
+        .map(|n| {
+            let mut file = name.to_os_string();
+            file.push(if n == 1 {
+                ".bak".into()
+            } else {
+                format!(".bak.{n}")
+            });
+            path.with_file_name(file)
+        })
+        .find(|candidate| !candidate.exists())
+        .expect("a free name");
+    fs::rename(path, &backup).with_context(|| format!("moving {}", path.display()))?;
+    Ok(Some(backup))
+}
+
 fn block(logs: &str, visible: bool) -> String {
     // Later lines win in MangoHud's config, so this block goes at the end.
     // log_duration=0 logs until the game closes, overriding a benchmark length
@@ -281,5 +317,29 @@ mod tests {
         assert!(!hidden.contains(&block("/x", true)));
         let config = format!("fps\n\n{hidden}");
         assert_eq!(without_block(&config).trim_end(), "fps");
+    }
+
+    #[test]
+    fn a_reset_keeps_each_old_config() {
+        let dir = std::env::temp_dir().join(format!("yaedock-mangohud-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let config = dir.join("MangoHud.conf");
+        assert_eq!(back_up(&config).unwrap(), None);
+        fs::write(&config, "first").unwrap();
+        assert_eq!(
+            back_up(&config).unwrap(),
+            Some(dir.join("MangoHud.conf.bak"))
+        );
+        fs::write(&config, "second").unwrap();
+        assert_eq!(
+            back_up(&config).unwrap(),
+            Some(dir.join("MangoHud.conf.bak.2"))
+        );
+        assert!(!config.exists());
+        assert_eq!(
+            fs::read_to_string(dir.join("MangoHud.conf.bak")).unwrap(),
+            "first"
+        );
+        fs::remove_dir_all(&dir).unwrap();
     }
 }

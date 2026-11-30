@@ -125,9 +125,9 @@ enum Command {
     Setup,
     /// Show whether the daemon is running and which phones are connected
     Status,
-    /// Show game frame rates on the phone, through MangoHud: on, off, show or hide its overlay on the PC, or (no argument) the current state
+    /// Show game frame rates on the phone, through MangoHud: on, off, show or hide its overlay on the PC, reset the MangoHud config, or (no argument) the current state
     Fps {
-        #[arg(value_parser = ["on", "off", "show", "hide"])]
+        #[arg(value_parser = ["on", "off", "show", "hide", "reset"])]
         action: Option<String>,
     },
     /// Show what was played today and this week, from the play history; `clear` deletes the history
@@ -485,6 +485,24 @@ fn fps(action: Option<&str>) -> anyhow::Result<()> {
                 "Start games with MangoHud, for example the Steam launch option `mangohud %command%`."
             );
             println!("Games played that way also go into play history; see `yaedock play`.");
+        }
+        Some("reset") => {
+            let (path, backup) = mangohud::reset()?;
+            match backup {
+                Some(backup) => println!(
+                    "Started the MangoHud config afresh; the old one is now {}.",
+                    backup.display()
+                ),
+                None => println!("There was no MangoHud config to reset."),
+            }
+            if mangohud::overlay_visible().is_some() {
+                println!(
+                    "{} holds only YaeDock's lines; MangoHud uses its defaults for the rest.",
+                    path.display()
+                );
+            } else {
+                println!("MangoHud now uses its defaults. Game frame rates stay off.");
+            }
         }
         Some(action @ ("show" | "hide")) => {
             let visible = action == "show";
