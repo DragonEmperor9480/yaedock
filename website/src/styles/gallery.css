@@ -11,6 +11,8 @@
 .gallery[data-active="home"] { --glow: var(--mint); }
 .gallery[data-active="stats"] { --glow: var(--amber); }
 .gallery[data-active="controls"] { --glow: var(--pink); }
+.gallery[data-active="play-history"] { --glow: #6C8CFF; }
+.gallery[data-active="session"] { --glow: var(--amber); }
 .gallery[data-active="phone-as"] { --glow: #6C8CFF; }
 .gallery[data-active="night"] { --glow: #8B7CF6; }
 .gallery[data-active="settings"] { --glow: var(--mint); }
@@ -166,7 +168,9 @@ html:not(.js) .gal-item:not(.front) { display: none; }
 .gallery[data-orientation="portrait"][data-look="midnight"] img[data-o="portrait"][data-l="midnight"],
 .gallery[data-orientation="portrait"][data-look="paper"] img[data-o="portrait"][data-l="paper"],
 .gallery[data-orientation="landscape"][data-look="midnight"] img[data-o="landscape"][data-l="midnight"],
-.gallery[data-orientation="landscape"][data-look="paper"] img[data-o="landscape"][data-l="paper"] {
+.gallery[data-orientation="landscape"][data-look="paper"] img[data-o="landscape"][data-l="paper"],
+.gallery[data-orientation="portrait"][data-look="sakura"] img[data-o="portrait"][data-l="sakura"],
+.gallery[data-orientation="landscape"][data-look="sakura"] img[data-o="landscape"][data-l="sakura"] {
   display: block;
   animation: gal-in .5s ease both;
 }
