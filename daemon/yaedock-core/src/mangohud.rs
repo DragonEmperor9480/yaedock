@@ -196,18 +196,53 @@ pub fn disable() -> anyhow::Result<PathBuf> {
     Ok(path)
 }
 
-/// Starts the MangoHud config afresh: the old one is kept as a backup, and
-/// the new one holds only the YaeDock block, if game frame rates were on.
-/// MangoHud uses its defaults for everything else. Returns the config's path
-/// and the backup's, if there was a config.
-pub fn reset() -> anyhow::Result<(PathBuf, Option<PathBuf>)> {
+/// Where `yaedock fps reset` gets a fresh MangoHud config: the copy in the
+/// repository, so it can be improved without a release.
+const FRESH_URL: &str = "https://raw.githubusercontent.com/DragonEmperor9480/yaedock/master/packaging/mangohud/MangoHud.conf";
+
+/// The same config as this version was built with, for when GitHub can't be reached.
+const FRESH: &str = include_str!("../../../packaging/mangohud/MangoHud.conf");
+
+/// Where a fresh config came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fresh {
+    GitHub,
+    BuiltIn,
+}
+
+/// The fresh config from GitHub, or the built-in copy.
+fn fresh() -> (String, Fresh) {
+    let downloaded = crate::update::agent(std::time::Duration::from_secs(15))
+        .get(FRESH_URL)
+        .header("User-Agent", crate::update::user_agent())
+        .call()
+        .and_then(|response| response.into_body().read_to_string());
+    match downloaded {
+        Ok(text) if looks_like_config(&text) => (text, Fresh::GitHub),
+        _ => (FRESH.to_string(), Fresh::BuiltIn),
+    }
+}
+
+/// Whether `text` is a MangoHud config, and not, say, an error page.
+fn looks_like_config(text: &str) -> bool {
+    !text.trim().is_empty() && !text.contains('<') && text.lines().any(|line| line.trim() == "fps")
+}
+
+/// Replaces the MangoHud config with a fresh one, keeping the old one as a
+/// backup. If game frame rates were on, the YaeDock block goes back at the
+/// end, with the overlay shown or hidden as before. Returns the config's path,
+/// the backup's (if there was a config), and where the fresh one came from.
+pub fn reset() -> anyhow::Result<(PathBuf, Option<PathBuf>, Fresh)> {
     let path = config_path()?;
     let visible = overlay_visible();
+    let (text, from) = fresh();
     let backup = back_up(&path)?;
+    fs::create_dir_all(path.parent().context("config path has no folder")?)?;
+    fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
     if let Some(visible) = visible {
         write_block(visible)?;
     }
-    Ok((path, backup))
+    Ok((path, backup, from))
 }
 
 /// Moves `path` to the first free `<name>.bak`, `<name>.bak.2`, … beside it.
@@ -317,6 +352,14 @@ mod tests {
         assert!(!hidden.contains(&block("/x", true)));
         let config = format!("fps\n\n{hidden}");
         assert_eq!(without_block(&config).trim_end(), "fps");
+    }
+
+    #[test]
+    fn the_built_in_fresh_config_is_a_config() {
+        assert!(looks_like_config(FRESH));
+        assert!(!FRESH.contains(BEGIN));
+        assert!(!looks_like_config("<html>404: Not Found</html>"));
+        assert!(!looks_like_config(""));
     }
 
     #[test]

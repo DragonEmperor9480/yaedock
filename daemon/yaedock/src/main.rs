@@ -487,21 +487,22 @@ fn fps(action: Option<&str>) -> anyhow::Result<()> {
             println!("Games played that way also go into play history; see `yaedock play`.");
         }
         Some("reset") => {
-            let (path, backup) = mangohud::reset()?;
-            match backup {
-                Some(backup) => println!(
-                    "Started the MangoHud config afresh; the old one is now {}.",
-                    backup.display()
-                ),
-                None => println!("There was no MangoHud config to reset."),
+            let (path, backup, from) = mangohud::reset()?;
+            let from = match from {
+                mangohud::Fresh::GitHub => "from GitHub",
+                mangohud::Fresh::BuiltIn => {
+                    "built into yaedock, as it couldn't be downloaded from GitHub"
+                }
+            };
+            println!(
+                "Wrote a fresh MangoHud config ({from}) to {}.",
+                path.display()
+            );
+            if let Some(backup) = backup {
+                println!("The old one is kept as {}.", backup.display());
             }
             if mangohud::overlay_visible().is_some() {
-                println!(
-                    "{} holds only YaeDock's lines; MangoHud uses its defaults for the rest.",
-                    path.display()
-                );
-            } else {
-                println!("MangoHud now uses its defaults. Game frame rates stay off.");
+                println!("Game frame rates are still on; YaeDock's lines are at its end.");
             }
         }
         Some(action @ ("show" | "hide")) => {
