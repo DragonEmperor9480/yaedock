@@ -71,7 +71,7 @@ fun OverviewScreen(
         ScreenHeader("Stats", subtitle) {
             // In landscape the frame-rate panel has no room to spare, so the
             // way into play history sits up here.
-            if (wide && (playedToday != null || stats?.game != null)) PlayedToday(playedToday, onPlayHistory, compact = true)
+            if (wide && stats != null) PlayedToday(playedToday, onPlayHistory, compact = true)
             record?.let { RecordButton(it) }
             if (welcome?.screenshot == true) {
                 SquareButton(painterResource(R.drawable.ic_camera), "Take a screenshot on the PC", { send(TakeScreenshot) })
@@ -181,9 +181,9 @@ private fun Hero(
             Spacer(Modifier.weight(1f))
             Muted("now")
         }
-        // The way into play history: today's time when the PC keeps it, or
-        // while a game runs, to say why it doesn't.
-        if (!fill && (playedToday != null || game != null)) PlayedToday(playedToday, onPlayHistory)
+        // The way into play history, always: today's time when the PC keeps
+        // it, or else a plain link to a page that says why it doesn't.
+        if (!fill) PlayedToday(playedToday, onPlayHistory)
     }
 }
 
