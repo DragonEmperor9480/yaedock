@@ -272,8 +272,8 @@ const screens: Screen[] = [
 
     // Each phone's place: its shortest way round from the front one.
     const place = () => {
-      // Landscape phones are wide, so only the nearest one each side shows.
-      const reach = gallery.dataset.orientation === "landscape" ? 1 : 2;
+      // Only the nearest phone each side shows, so the front one stands clear.
+      const reach = 1;
       items.forEach((item, i) => {
         let off = i - current;
         if (off > count / 2) off -= count;
