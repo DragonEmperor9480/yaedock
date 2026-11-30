@@ -216,13 +216,14 @@ export const groups: Group[] = [
         id: "fps",
         name: "fps",
         summary: "Show game frame rates on the phone, through MangoHud.",
-        usage: "yaedock fps [on | off | show | hide]",
+        usage: "yaedock fps [on | off | show | hide | reset]",
         details: [
           "`on` adds a marked block to your MangoHud config that turns on its logging, which the daemon reads. Start games with MangoHud, for example with the Steam launch option `mangohud %command%`. `off` removes the block and leaves the rest of the config as it was.",
           "`hide` keeps the frame rates coming but makes the overlay invisible on the PC, and `show` brings it back. Running games pick this up straight away. The phone's MangoHud overlay switch does the same.",
+          "`reset` starts the MangoHud config afresh, for example after a settings app such as GOverlay filled it with its own lines. The old config is kept as `MangoHud.conf.bak` (or `.bak.2`, and so on), and the new one holds only YaeDock's block, if frame rates were on; MangoHud uses its defaults for the rest.",
           "With no argument, it says whether frame rates are on and whether the overlay is hidden.",
         ],
-        args: [{ flag: "[ACTION]", text: "on, off, show or hide; none shows the current state" }],
+        args: [{ flag: "[ACTION]", text: "on, off, show, hide or reset; none shows the current state" }],
         examples: [{ command: "yaedock fps on" }, { command: "yaedock fps hide" }],
       },
       {
