@@ -97,6 +97,72 @@ pub fn overlay_hidden() -> bool {
         })
 }
 
+/// What `yaedock fps` was last told, beside YaeDock's own config: `on`,
+/// `hidden` (on, with the overlay hidden) or `off`. With it, a block that
+/// another program removed can be put back.
+fn intent_path() -> anyhow::Result<PathBuf> {
+    Ok(paths::config_dir()?.join("fps"))
+}
+
+/// Remembers that frame rates are on, with the overlay shown or hidden, or off (None).
+fn save_intent(visible: Option<bool>) {
+    let text = match visible {
+        Some(true) => "on\n",
+        Some(false) => "hidden\n",
+        None => "off\n",
+    };
+    if let Ok(path) = intent_path() {
+        let _ = paths::write_private(&path, text.as_bytes());
+    }
+}
+
+/// The overlay's visibility wanted by `intent`, or None if frame rates should be off.
+fn wanted(intent: &str) -> Option<bool> {
+    match intent.trim() {
+        "on" => Some(true),
+        "hidden" => Some(false),
+        _ => None,
+    }
+}
+
+/// Whether to put the block back into `config`, which lacks it, and with the
+/// overlay shown or hidden. With no `intent` saved yet (frame rates turned on
+/// before it was), a config that still logs into YaeDock's folder `logs`
+/// counts as on: another program rewrote it, keeping YaeDock's settings.
+fn to_restore(config: &str, intent: Option<&str>, logs: &str) -> Option<bool> {
+    match intent {
+        Some(intent) => wanted(intent),
+        None => {
+            let folder = format!("output_folder={logs}");
+            config
+                .lines()
+                .any(|line| line.trim() == folder)
+                .then_some(true)
+        }
+    }
+}
+
+/// Puts the YaeDock block back when frame rates were turned on but the block
+/// is gone, as when GOverlay saves the MangoHud config from scratch. Returns
+/// whether it did. `yaedock fps off` is the way to turn frame rates off.
+pub fn restore() -> anyhow::Result<bool> {
+    let intent = intent_path()?;
+    if let Some(visible) = overlay_visible() {
+        // Turned on before YaeDock remembered it: remember it now.
+        if !intent.exists() {
+            save_intent(Some(visible));
+        }
+        return Ok(false);
+    }
+    let config = fs::read_to_string(config_path()?).unwrap_or_default();
+    let logs = paths::mangohud_logs()?;
+    let saved = fs::read_to_string(&intent).ok();
+    match to_restore(&config, saved.as_deref(), &logs.to_string_lossy()) {
+        Some(visible) if installed() => write_block(visible).map(|_| true),
+        _ => Ok(false),
+    }
+}
+
 /// Adds (or refreshes) the YaeDock block. Returns the config's path.
 pub fn enable() -> anyhow::Result<PathBuf> {
     write_block(overlay_visible().unwrap_or(true))
@@ -114,6 +180,7 @@ fn write_block(visible: bool) -> anyhow::Result<PathBuf> {
     text.push_str(&block(&logs.to_string_lossy(), visible));
     fs::create_dir_all(path.parent().context("config path has no folder")?)?;
     fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+    save_intent(Some(visible));
     Ok(path)
 }
 
@@ -125,6 +192,7 @@ pub fn disable() -> anyhow::Result<PathBuf> {
     let mut text = without_block(&existing).trim_end().to_string();
     text.push('\n');
     fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+    save_intent(None);
     Ok(path)
 }
 
@@ -178,6 +246,28 @@ mod tests {
             block("/x", true)
         );
         assert_eq!(twice.matches(BEGIN).count(), 1);
+    }
+
+    #[test]
+    fn remembers_what_yaedock_fps_was_told() {
+        assert_eq!(wanted("on\n"), Some(true));
+        assert_eq!(wanted("hidden"), Some(false));
+        assert_eq!(wanted("off\n"), None);
+        // Never set: nothing to put back.
+        assert_eq!(wanted(""), None);
+    }
+
+    #[test]
+    fn puts_back_what_another_program_dropped() {
+        let logs = "/home/u/.cache/yaedock/mangohud";
+        // GOverlay wrote the config again, keeping YaeDock's folder.
+        let goverlay = format!("fps_limit=0\noutput_folder={logs}\nautostart_log=1\n");
+        assert_eq!(to_restore(&goverlay, None, logs), Some(true));
+        assert_eq!(to_restore(&goverlay, Some("hidden\n"), logs), Some(false));
+        // Turned off with `yaedock fps off`: left alone, whatever the config says.
+        assert_eq!(to_restore(&goverlay, Some("off\n"), logs), None);
+        // Never turned on, and logging somewhere else.
+        assert_eq!(to_restore("output_folder=/tmp\n", None, logs), None);
     }
 
     #[test]

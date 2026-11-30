@@ -80,6 +80,28 @@ impl Play {
     }
 }
 
+/// Every [`LOOK_EVERY`], puts YaeDock's lines back in the MangoHud config if
+/// game frame rates were turned on and another program, such as GOverlay,
+/// wrote the config without them. Without them YaeDock can't tell that games
+/// are logged, and phones see no frame rates or play history.
+pub fn keep_frame_rates_on() {
+    tokio::spawn(async {
+        let mut every = tokio::time::interval(LOOK_EVERY);
+        loop {
+            every.tick().await;
+            match tokio::task::spawn_blocking(mangohud::restore).await {
+                Ok(Ok(true)) => info!(
+                    "put YaeDock's lines back in the MangoHud config, which another program had \
+                     rewritten; `yaedock fps off` turns game frame rates off"
+                ),
+                Ok(Ok(false)) => {}
+                Ok(Err(err)) => tracing::debug!("could not check the MangoHud config: {err:#}"),
+                Err(err) => warn!("MangoHud config check failed: {err}"),
+            }
+        }
+    });
+}
+
 /// Every [`LOOK_EVERY`], records the games that have quit, including any
 /// played while the daemon was not running.
 async fn record(store: Arc<Store>, folder: PathBuf) {
