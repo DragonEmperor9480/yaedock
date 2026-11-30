@@ -11,6 +11,8 @@
 .gallery[data-active="home"] { --glow: var(--mint); }
 .gallery[data-active="stats"] { --glow: var(--amber); }
 .gallery[data-active="controls"] { --glow: var(--pink); }
+.gallery[data-active="play-history"] { --glow: #6C8CFF; }
+.gallery[data-active="session"] { --glow: var(--amber); }
 .gallery[data-active="phone-as"] { --glow: #6C8CFF; }
 .gallery[data-active="night"] { --glow: #8B7CF6; }
 .gallery[data-active="settings"] { --glow: var(--mint); }
@@ -65,9 +67,9 @@
   /* The front phone's width, its shape, and how far apart the phones stand. */
   --dw: 288px;
   --ar: 0.5;
-  --step: 230px;
-  --tilt: -34deg;
-  --depth: -200px;
+  --step: 300px;
+  --tilt: -24deg;
+  --depth: -320px;
   position: absolute;
   inset: 0;
   perspective: 1500px;
@@ -98,8 +100,8 @@
     translateX(calc(var(--off) * var(--step)))
     translateZ(calc(var(--abs) * var(--depth)))
     rotateY(calc(var(--off) * var(--tilt)));
-  opacity: calc(1 - var(--abs) * .22);
-  filter: saturate(calc(1 - var(--abs) * .3)) brightness(calc(1 - var(--abs) * .18));
+  opacity: calc(1 - var(--abs) * .5);
+  filter: saturate(calc(1 - var(--abs) * .5)) brightness(calc(1 - var(--abs) * .35));
   transition:
     transform .9s cubic-bezier(.22, 1, .36, 1),
     opacity .6s ease,
@@ -110,7 +112,7 @@
 /* Without scripts, only the first phone shows. */
 html:not(.js) .gal-item:not(.front) { display: none; }
 .gal-item.far { opacity: 0; pointer-events: none; }
-.gallery[data-orientation="landscape"] .gal-item:not(.front) { opacity: calc(.75 - var(--abs) * .3); }
+.gallery[data-orientation="landscape"] .gal-item:not(.front) { opacity: .35; }
 
 .gal-device {
   position: absolute;
@@ -166,13 +168,17 @@ html:not(.js) .gal-item:not(.front) { display: none; }
 .gallery[data-orientation="portrait"][data-look="midnight"] img[data-o="portrait"][data-l="midnight"],
 .gallery[data-orientation="portrait"][data-look="paper"] img[data-o="portrait"][data-l="paper"],
 .gallery[data-orientation="landscape"][data-look="midnight"] img[data-o="landscape"][data-l="midnight"],
-.gallery[data-orientation="landscape"][data-look="paper"] img[data-o="landscape"][data-l="paper"] {
+.gallery[data-orientation="landscape"][data-look="paper"] img[data-o="landscape"][data-l="paper"],
+.gallery[data-orientation="portrait"][data-look="sakura"] img[data-o="portrait"][data-l="sakura"],
+.gallery[data-orientation="landscape"][data-look="sakura"] img[data-o="landscape"][data-l="sakura"] {
   display: block;
   animation: gal-in .5s ease both;
 }
 @keyframes gal-in { from { opacity: 0; } }
 
+/* The screenshots run to the top edge, so the camera would sit on the app's title. */
 .gal-camera {
+  display: none;
   position: absolute;
   left: 50%;
   top: 18px;

@@ -286,7 +286,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn agent(timeout: Duration) -> ureq::Agent {
+pub(crate) fn agent(timeout: Duration) -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(timeout))
         .timeout_connect(Some(Duration::from_secs(10)))
@@ -294,7 +294,7 @@ fn agent(timeout: Duration) -> ureq::Agent {
         .into()
 }
 
-fn user_agent() -> &'static str {
+pub(crate) fn user_agent() -> &'static str {
     concat!("YaeDock/", env!("CARGO_PKG_VERSION"))
 }
 
